@@ -47,8 +47,7 @@ const each = (page: string, errors: LintError[]): void => {
 		}
 		const fileDir = path.join(resultDir, file),
 			k = file.search(/-(?:p\d+){2}\.json$/u),
-			site = (k === -1 ? file.slice(0, -5) : file.slice(0, k))
-				.replaceAll('_', '-');
+			site = file.slice(0, k === -1 ? -5 : k).replaceAll('_', '-');
 		summary.add(site);
 		if (lang === site) {
 			await handleResults(fileDir, each, before);
