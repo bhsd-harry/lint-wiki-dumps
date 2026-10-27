@@ -53,7 +53,7 @@ const getPage = (file: string): [string | undefined, string] => {
 
 createServer(({url, method}, res) => {
 	if (!url || url === '/') {
-		url = 'index.html'; // eslint-disable-line no-param-reassign
+		url = 'index.html'; // oxlint-disable-line no-param-reassign
 	}
 	const file = new URL(path.join('reports', url), 'http://localhost').pathname.slice(1);
 	if (file.startsWith('reports/purge/')) {
@@ -147,7 +147,7 @@ createServer(({url, method}, res) => {
 				code = 200;
 				json = {language, title, status: 'success', errors: []};
 				if (fs.existsSync(filePath)) {
-					// eslint-disable-next-line @typescript-eslint/no-require-imports
+					// oxlint-disable-next-line @typescript-eslint/no-require-imports
 					require(path.resolve('.', filePath));
 					json.errors = data.map(([rule, line, col, msg]) => ({rule, line, col, msg}));
 					if (data.timestamp) {

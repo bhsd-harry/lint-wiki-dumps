@@ -1,4 +1,4 @@
-#!/usr/local/bin/bash
+#!/usr/bin/env bash
 target="${1//-/_}wiki" # example: zh_yuewiki
 path="https://dumps.wikimedia.org/$target/latest/"
 files=$( \

@@ -1,9 +1,14 @@
-import config, {browser} from '@bhsd/code-standard';
+import config, {browser, getOxlintConfig} from '@bhsd/code-standard';
 
-export default [
-	{
-		ignores: ['data/**/*.js'],
-	},
-	...config,
-	browser,
-];
+const oxlintConfig = getOxlintConfig(
+	[
+		{
+			ignores: ['data/**/*.js'],
+		},
+		...config,
+		browser,
+	],
+	'reports',
+);
+
+export default oxlintConfig;

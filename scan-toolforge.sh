@@ -1,4 +1,4 @@
-#!/usr/local/bin/bash
+#!/usr/bin/env bash
 if (( $# < 1 ))
 then
 	echo 'Usage: npm run toolforge <language>'

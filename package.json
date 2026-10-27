@@ -37,10 +37,11 @@
 		"prepublishOnly": "npm run build",
 		"bundle": "esbuild reports/src/*.ts --charset=utf8 --bundle --format=esm --outdir=build && rm build/common.js",
 		"build": "tsc && mv dist/* . && npm run bundle && esbuild reports/src/*.ts --charset=utf8 --bundle --minify --target=es2019 --format=iife --sourcemap --outdir=reports/dist && rm reports/dist/common.js*",
-		"lint:ts": "tsc --noEmit && tsc -p reports/tsconfig.json --noEmit && eslint --cache .",
+		"lint:ts": "tsc --noEmit && tsc -p reports/tsconfig.json --noEmit && oxlint && eslint --cache .",
 		"lint:css": "stylelint --cache reports/*.css",
 		"lint:md": "myMarkdownlint",
 		"lint": "npm run lint:ts && npm run lint:css && npm run lint:md",
+		"migrate": "oxlint-migrate eslint.config.mjs && oxlint-migrate eslint.config.mjs reports 1",
 		"test": "echo 'This package has no tests.'",
 		"toolforge": "bash scan-toolforge.sh"
 	},
@@ -62,11 +63,13 @@
 		"wikilint": "^2.48.1"
 	},
 	"devDependencies": {
-		"@bhsd/code-standard": "^5.0.0",
+		"@bhsd/code-standard": "^5.1.0",
+		"@oxlint/migrate": "^1.89.0",
 		"esbuild": "^0.28.2",
-		"eslint": "^10.13.0",
+		"eslint": "^10.14.0",
 		"htmlparser2": "^12.0.0",
 		"mariadb": "^3.5.4",
+		"oxlint": "^1.89.0",
 		"stylelint": "^17.16.0",
 		"typescript": "^6.0.3",
 		"vscode-css-languageservice": "^6.3.10"

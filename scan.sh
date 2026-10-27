@@ -1,4 +1,4 @@
-#!/usr/local/bin/bash
+#!/usr/bin/env bash
 if (( $# < 2 ))
 then
 	echo 'Usage: npx lint-wiki-dumps <language> <path to download> [path to HTML output]'
