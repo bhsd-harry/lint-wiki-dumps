@@ -60,7 +60,7 @@
 	},
 	"dependencies": {
 		"@bhsd/nodejs": "^1.2.1",
-		"wikilint": "^2.48.1"
+		"wikilint": "^3.1.0"
 	},
 	"devDependencies": {
 		"@bhsd/code-standard": "^5.1.0",
