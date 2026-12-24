@@ -22,17 +22,21 @@ declare const data: [string, number, number, string, string][] & {timestamp?: st
 	purge.addEventListener('click', () => {
 		purge.style.pointerEvents = 'none';
 		(async () => {
-			const response = await fetch(
-				`./purge/${lang}/${
-					encodeURIComponent(page.replaceAll(' ', '_'))
-				}`,
-				{method: 'POST'},
-			);
-			if (response.ok) {
-				const {timestamp} = await response.json();
-				search.set('timestamp', timestamp as string);
-				location.assign(`./article.html?${search}`);
-			} else {
+			try {
+				const response = await fetch(
+					`./purge/${lang}/${
+						encodeURIComponent(page.replaceAll(' ', '_'))
+					}`,
+					{method: 'POST'},
+				);
+				if (response.ok) {
+					const {timestamp} = await response.json();
+					search.set('timestamp', timestamp as string);
+					location.assign(`./article.html?${search}`);
+				} else {
+					purge.style.pointerEvents = '';
+				}
+			} catch {
 				purge.style.pointerEvents = '';
 			}
 		})();

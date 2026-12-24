@@ -44,35 +44,55 @@ if (cluster.isPrimary) {
 				return [filePath, fs.statSync(filePath).size] as const;
 			})
 			.toSorted(([, a], [, b]) => b - a),
-		workers = Array.from({length: Math.min(os.availableParallelism(), files.length)}, () => cluster.fork());
+		workers = Array.from({length: Math.min(os.availableParallelism(), files.length)}, () => cluster.fork()),
+		assigned = new Map<number, string>();
 	let i = 0,
 		n = 0,
 		f = 0,
 		m = 0;
 	const getListener = (worker: NodeWorker) => ([count, failed, total]: [number, number, number]): void => {
-		n += count;
-		f += failed;
-		m += total;
-		if (i < files.length) {
-			worker.send(files[i]![0]);
-			i++;
-		} else {
-			worker.disconnect();
-		}
-	};
+			n += count;
+			f += failed;
+			m += total;
+			if (i < files.length) {
+				const [next] = files[i]!;
+				assigned.set(worker.id, next);
+				worker.send(next);
+				i++;
+			} else {
+				worker.disconnect();
+			}
+		},
+		getExitListener = (worker: NodeWorker) => (code: number, signal: string): void => {
+			if (worker.exitedAfterDisconnect) {
+				return;
+			}
+			console.error(red(`Worker exited unexpectedly (code=${code}, signal=${signal}) while processing ${
+				assigned.get(worker.id)
+			}`));
+			process.exitCode = 1;
+		};
 	console.time('parse');
 	for (; i < workers.length; i++) {
 		const worker = workers[i]!;
-		worker.on('message', getListener(worker)).send(files[i]![0]);
+		worker.on('exit', getExitListener(worker));
+		worker.on('message', getListener(worker));
+		const [first] = files[i]!;
+		assigned.set(worker.id, first);
+		worker.send(first);
 	}
-	process.on('exit', () => {
+	process.on('exit', code => {
 		console.timeEnd('parse');
 		console.log(green(`Parsed ${n.toLocaleString()} / ${m.toLocaleString()} pages in total`));
 		if (f) {
 			console.error(red(`${f.toLocaleString()} pages in total failed to parse`));
 		}
-		for (const file of tempFiles) {
-			fs.unlinkSync(file);
+		if (code === 0) {
+			for (const file of tempFiles) {
+				fs.unlinkSync(file);
+			}
+		} else {
+			console.error(red(`Process exited with code ${code}`));
 		}
 	});
 } else {
@@ -125,22 +145,27 @@ if (cluster.isPrimary) {
 		};
 
 		console.time(`parse ${file}`);
-		const stream = getXmlStream(file, stop, ({title, ns, id, revision: {model, timestamp, text}}) => {
-			if (isArticle(text, ns, model)) {
-				if (start === undefined || end === undefined || id < start || id > end) {
-					const cur = id <= max && ranges.findIndex(([a, b]) => a <= id && b >= id);
-					if (cur === false || cur === -1) {
-						start = undefined;
-						end = undefined;
-						last = undefined;
-					} else {
-						[start, end] = ranges[cur]!;
-						data = fs.readFileSync(path.join(resultDir, tempFiles[cur]!), 'utf8');
-						last = getDate(data);
+		const stream = getXmlStream(
+			file,
+			stop,
+			({title, ns, id, revision: {model, timestamp, text}}) => {
+				if (isArticle(text, ns, model)) {
+					if (start === undefined || end === undefined || id < start || id > end) {
+						const cur = id <= max && ranges.findIndex(([a, b]) => a <= id && b >= id);
+						if (cur === false || cur === -1) {
+							start = undefined;
+							end = undefined;
+							last = undefined;
+						} else {
+							[start, end] = ranges[cur]!;
+							data = fs.readFileSync(path.join(resultDir, tempFiles[cur]!), 'utf8');
+							last = getDate(data);
+						}
 					}
+					lint(text, title, timestamp);
 				}
-				lint(text, title, timestamp);
-			}
-		});
+			},
+			results,
+		);
 	});
 }

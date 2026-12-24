@@ -18,5 +18,6 @@ export const parse = (processor: Processor, data: string, last?: Date): void => 
 				stream.resume();
 			}
 		},
+		processor.results,
 	);
 };

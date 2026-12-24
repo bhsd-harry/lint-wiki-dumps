@@ -5,13 +5,13 @@ import type {LintError} from './common';
 
 export class Processor extends ProcessorBase {
 	#comma = '';
-	#results;
 	#refresh;
+	results;
 
 	/** @param site site nickname */
 	constructor(site: string, results: WriteStream, refresh?: string, latest?: Date) {
 		super(site);
-		this.#results = results;
+		this.results = results;
 		this.#refresh = Boolean(refresh);
 		this.latest = latest;
 	}
@@ -23,8 +23,8 @@ export class Processor extends ProcessorBase {
 	 */
 	override stop(timer: string, msg?: string): void {
 		super.stop(timer, msg);
-		this.#results.write(`${this.#comma}\n"#timestamp": ${JSON.stringify(this.latest)}\n}`);
-		this.#results.end();
+		this.results.write(`${this.#comma}\n"#timestamp": ${JSON.stringify(this.latest)}\n}`);
+		this.results.end();
 	}
 
 	/**
@@ -33,7 +33,7 @@ export class Processor extends ProcessorBase {
 	 * @param errors lint errors
 	 */
 	newEntry(title: string, errors: LintError[] | string): void {
-		this.#results.write(
+		this.results.write(
 			`${this.#comma}\n${JSON.stringify(title)}: ${
 				typeof errors === 'string' ? errors : JSON.stringify(errors, null, '\t')
 			}`,

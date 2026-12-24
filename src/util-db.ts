@@ -1,3 +1,6 @@
+/* eslint-disable n/no-missing-import, @typescript-eslint/no-unsafe-member-access */
+// oxlint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-nocheck
 import * as mariadb from 'mariadb';
 import config from './config';
 import type {Connection} from 'mariadb';
@@ -63,6 +66,10 @@ export const updateMetadata = async (connection: Connection, lang: string, times
 		timestamp = ?`,
 		[lang, timestamp, timestamp],
 	);
+};
+
+export const renameTable = async (connection: Connection, oldName: string, newName: string): Promise<void> => {
+	await connection.query(`RENAME TABLE ${oldName} TO ${newName}`);
 };
 
 export const dropTable = async (connection: Connection, lang: string): Promise<void> => {

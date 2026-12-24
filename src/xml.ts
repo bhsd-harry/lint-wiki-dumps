@@ -2,6 +2,7 @@ import {spawn} from 'child_process';
 import {WritableStream as ParserStream} from 'htmlparser2/WritableStream';
 import {green, red} from '@bhsd/nodejs';
 import type {Readable} from 'stream';
+import type {WriteStream} from 'fs';
 
 declare interface Page {
 	title: string;
@@ -14,9 +15,15 @@ declare interface Page {
 	};
 }
 
-export const getXmlStream = (file: string, onend: () => void, processPage: (page: Page) => void): Readable => {
+export const getXmlStream = (
+	file: string,
+	onend: () => void,
+	processPage: (page: Page) => void,
+	write: WriteStream,
+): Readable => {
 	console.log(green(`Unzipping and reading ${file}`));
-	let cur: string,
+	let waiting = false,
+		cur: string,
 		page: Page | undefined;
 	const stack: string[] = [],
 		bz2 = spawn('bzip2', ['-cd', file], {
@@ -61,7 +68,14 @@ export const getXmlStream = (file: string, onend: () => void, processPage: (page
 					case 'page':
 						processPage(page!);
 						page = undefined;
-						break;
+						if (!waiting && write.writableNeedDrain) {
+							waiting = true;
+							decompressor.pause();
+							write.once('drain', () => {
+								waiting = false;
+								decompressor.resume();
+							});
+						}
 					// no default
 				}
 			},
@@ -84,6 +98,12 @@ export const getXmlStream = (file: string, onend: () => void, processPage: (page
 	stream.on('error', e => {
 		console.error(red(`Error parsing XML from ${file}`));
 		cleanup();
+		throw e;
+	});
+	write.on('error', e => {
+		console.error(red(`Error writing output for ${file}`));
+		cleanup();
+		stream.destroy();
 		throw e;
 	});
 	decompressor.pipe(stream);

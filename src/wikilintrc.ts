@@ -13,6 +13,7 @@ export default {
 		'invalid-gallery': [
 			2,
 			{
+				comment: 0,
 				parameter: 0,
 			},
 		],

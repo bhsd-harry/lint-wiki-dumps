@@ -78,7 +78,8 @@ export const handleResults = async (
 	before?: (date: Date) => void,
 ): Promise<void> => {
 	const data = fs.readFileSync(fileDir, 'utf8'),
-		date = new Date(data.substr(data.indexOf('\n"#timestamp": "') + 16, 10));
+		quote = data.indexOf('\n"#timestamp": "') + 16,
+		date = new Date(data.slice(quote, data.indexOf('"', quote)));
 	before?.(date);
 	for (const mt of data.matchAll(/^(".+"): \[$/gmu)) {
 		const page: string = JSON.parse(mt[1]!),
@@ -86,5 +87,11 @@ export const handleResults = async (
 				data.slice(mt.index + mt[0].length - 1, data.indexOf('\n]', mt.index) + 2),
 			);
 		await each(page, errors, date);
+	}
+};
+
+export const cleanStdout = (): void => {
+	if (process.stdout.isTTY) {
+		process.stdout.write('\x1B[2K\r');
 	}
 };

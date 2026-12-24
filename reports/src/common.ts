@@ -10,6 +10,10 @@ export const load = (src: string, callback: () => void): void => {
 	const script = document.createElement('script');
 	script.src = src;
 	script.addEventListener('load', callback);
+	script.addEventListener('error', e => {
+		document.getElementById('error')!.style.display = 'block';
+		console.error(`Failed to load ${src}`, e);
+	});
 	document.head.append(script);
 };
 

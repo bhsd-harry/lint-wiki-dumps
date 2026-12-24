@@ -1,8 +1,9 @@
-import {jsDoc, node, extend, getOxlintConfig} from '@bhsd/code-standard';
+import {jsDoc, node, reDoS, extend, getOxlintConfig} from '@bhsd/code-standard';
 
 const config = getOxlintConfig(extend(
 	jsDoc,
 	...node,
+	...reDoS,
 	{
 		ignores: [
 			'*.js',

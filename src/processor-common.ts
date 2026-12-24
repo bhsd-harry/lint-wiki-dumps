@@ -4,10 +4,13 @@ import {refreshStdout, green, red} from '@bhsd/nodejs';
 import {lint} from './common';
 import type {LintError} from './common';
 
+const [,,,,,, prof] = process.argv;
+
 export abstract class ProcessorBase {
 	total = 0;
 	parsed = 0;
 	failed = 0;
+	worst: [number, string] = [0, ''];
 	latest: Date | undefined;
 
 	/** @param site site nickname */
@@ -25,6 +28,10 @@ export abstract class ProcessorBase {
 	stop(timer: string, msg = ''): void {
 		console.log();
 		console.timeEnd(timer);
+		const [ms, page] = this.worst;
+		if (prof && ms) {
+			console.log(`worst: ${Math.round(ms)} ms\npage: ${page}`);
+		}
 		console.log(green(`Parsed ${this.parsed.toLocaleString()} / ${this.total.toLocaleString()} pages${msg}`));
 		if (this.failed) {
 			console.error(red(`${this.failed.toLocaleString()} pages failed to parse`));
@@ -62,7 +69,18 @@ export abstract class ProcessorBase {
 	 */
 	doLint($text: string, title: string): void {
 		try {
+			let start: number | undefined,
+				elapsed: number;
+			if (prof) {
+				start = performance.now();
+			}
 			const errors = lint($text, title);
+			if (prof) {
+				elapsed = performance.now() - start!;
+				if (elapsed > this.worst[0]) {
+					this.worst = [elapsed, title];
+				}
+			}
 			this.parsed++;
 			if (errors.length > 0) {
 				this.newEntry(title, errors);

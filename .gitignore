@@ -6,7 +6,8 @@
 /build
 /node_modules/
 /package-lock.json
-.eslintcache
-.stylelintcache
+/.eslintcache
+/.stylelintcache
+/.coderabbit.yaml
 *.js
 config.ts

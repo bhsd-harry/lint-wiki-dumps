@@ -8,7 +8,7 @@ declare type WriteJS = (data: unknown[], file: string, timestamp?: string) => vo
 
 const {argv} = process,
 	lang = argv[2]!,
-	ruleRecords = new Map<string, [string, string[]]>();
+	ruleRecords = new Map<string, Map<string, string>>();
 
 export const wiki: Partial<Record<string, number>> = {};
 
@@ -32,12 +32,6 @@ const [siteDir, writeJS] = ((): [string, WriteJS] => {
 	return [siteDirInternal, writeJSInternal];
 })();
 
-const initJS = (file: string): fs.WriteStream => {
-	const stream = fs.createWriteStream(`${file}.js`);
-	stream.write('globalThis.data={"articles":[');
-	return stream;
-};
-
 const compare = (a: string, b: string): number => a.localeCompare(b);
 
 export const writeSummary = (summary: Iterable<string>): void => {
@@ -60,35 +54,43 @@ export const updateRuleRecords = (
 	message: string,
 	excerpt: string,
 ): void => {
-	let ruleRecord: [string, string[]];
+	let ruleRecord = new Map<string, string>();
 	if (ruleRecords.has(rule)) {
 		ruleRecord = ruleRecords.get(rule)!;
 	} else {
-		ruleRecord = ['', []];
 		ruleRecords.set(rule, ruleRecord);
 	}
-	ruleRecord[1].push(page);
-	ruleRecord[0] += `${JSON.stringify(
-		[page, line, col, message, excerpt.slice(0, MAX * 0.8)],
-		null,
-		'\t',
-	)},`;
+	ruleRecord.set(
+		page,
+		`${ruleRecord.get(page) ?? ''}${
+			JSON.stringify(
+				[page, line, col, message, excerpt.slice(0, MAX * 0.8)],
+				null,
+				'\t',
+			)
+		},`,
+	);
 };
 
 export const writeWiki = (date: Date): void => {
 	const timestamp = getTimestamp(date);
-	for (const [rule, [str, pages]] of ruleRecords) {
-		const batches = Math.ceil(pages.length / 200);
-		pages.sort(compare);
+	for (const [rule, ruleRecord] of ruleRecords) {
+		const pages = [...ruleRecord.keys()].toSorted(compare),
+			batches = Math.ceil(pages.length / 200);
 		for (let i = 0; i < batches; i++) {
-			const stream = initJS(path.join(siteDir, `${rule}-${i}`));
+			const stream = fs.createWriteStream(`${path.join(siteDir, `${rule}-${i}`)}.js`);
+			stream.write('globalThis.data={"articles":[');
+			let first = true;
 			for (let j = i * 200; j < (i + 1) * 200; j++) {
 				const page = pages[j];
 				if (!page) {
 					break;
+				} else if (first) {
+					first = false;
+				} else {
+					stream.write(',');
 				}
-				const index = str.indexOf(`[\n\t${JSON.stringify(page)}`);
-				stream.write(str.slice(index, str.indexOf('\n]', index) + 3));
+				stream.write(ruleRecord.get(page)!.slice(0, -1));
 			}
 			stream.write(`],batches:${batches},timestamp:"${timestamp}"}`);
 			stream.end();

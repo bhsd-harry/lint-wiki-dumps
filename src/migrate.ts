@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import fs from 'fs';
 import path from 'path';
 import {refreshStdout, yellow, green} from '@bhsd/nodejs';
@@ -10,6 +11,7 @@ import {
 	createMetadataTable,
 	updateMetadata,
 	dropTable,
+	renameTable,
 } from './util-db';
 import type {LintError} from './common';
 
@@ -26,7 +28,7 @@ const [,, site, update, temp, check] = process.argv,
 	if (await existTable(connection, lang)) {
 		console.warn(yellow(`Table ${lang} already exists!`));
 		if (update) {
-			await dropTable(connection, lang);
+			await renameTable(connection, lang, `${lang}_old`);
 		} else {
 			void connection.end();
 			return;
@@ -51,7 +53,7 @@ const [,, site, update, temp, check] = process.argv,
 				`SELECT COUNT(*) AS count FROM ${lang} WHERE title COLLATE utf8mb4_bin = ?`,
 				[page],
 			);
-			await test(count, errors.length, `${JSON.stringify(page)} from ${file}`);
+			await test(count as bigint, errors.length, `${JSON.stringify(page)} from ${file}`);
 		}
 	};
 	for (const file of dir) {
@@ -61,14 +63,15 @@ const [,, site, update, temp, check] = process.argv,
 		await handleResults(path.join(resultDir, file), getEach(file));
 		if (check) {
 			const [{count}] = await connection.query<Count>(`SELECT COUNT(*) AS count FROM ${lang}`);
-			await test(count, i, file);
+			await test(count as bigint, i, file);
 		}
 	}
 	await createMetadataTable(connection);
 	const [{latest}] = await connection.query<[{latest: Date}]>(
 		`SELECT MAX(timestamp) AS latest FROM ${lang}`,
 	);
-	await updateMetadata(connection, lang, latest);
+	await updateMetadata(connection, lang, latest as Date);
+	await dropTable(connection, `${lang}_old`);
 	void connection.end();
 	console.log(green(`Converted ${i} error records for ${lang} to MariaDB.`));
 })();

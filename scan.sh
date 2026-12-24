@@ -21,10 +21,10 @@ res="$?"
 if (( res == 20 ))
 then
 	echo 'Switching to single-threaded mode'
-	node parser.js "$1" "$2/${1//-/_}wiki-latest-pages-articles.xml.bz2" "$4" "$5"
+	node parser.js "$1" "$2/${1//-/_}wiki-latest-pages-articles.xml.bz2" "$4" "$5" "$6"
 elif (( res == 0 ))
 then
-	node parallel.js "$1" "$2" "$4" "$5"
+	node parallel.js "$1" "$2" "$4" "$5" "$6"
 else
 	echo "Exit $res: Failed to download the file(s)"
 	exit 1

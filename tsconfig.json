@@ -3,12 +3,13 @@
 		"src/*.ts"
 	],
 	"compilerOptions": {
+		"types": [
+			"node"
+		],
 		"target": "ES2024",
 		"module": "NodeNext",
-		"allowSyntheticDefaultImports": true,
 		"rootDir": "src",
 		"outDir": "dist",
-		"alwaysStrict": true,
 		"exactOptionalPropertyTypes": true,
 		"noImplicitAny": true,
 		"noImplicitOverride": true,
